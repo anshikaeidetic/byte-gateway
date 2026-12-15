@@ -1,31 +1,47 @@
 """Factory-reset the workspace data and provision the fixed account set.
 
 Deletes every row from every application table (schema and alembic history stay),
-then creates the five provisioned accounts. Destructive by design, so it refuses
+then creates the provisioned accounts. Destructive by design, so it refuses
 to run without BYTE_RESET_CONFIRM=YES.
 
-    BYTE_RESET_CONFIRM=YES BYTE_RESET_PASSWORD_ABHIRAJ=... \
-      BYTE_RESET_PASSWORD_SRIHARSHITHA=... \
-      BYTE_RESET_PASSWORD_DEMO1=... BYTE_RESET_PASSWORD_DEMO2=... \
+The account set defaults to three demo workspaces. To provision real accounts, point
+BYTE_RESET_ACCOUNTS_FILE at a JSON list kept outside the repository, for example
+[{"email": "owner@example.com", "password_env": "BYTE_RESET_PASSWORD_OWNER", "org": "Byte"}].
+
+    BYTE_RESET_CONFIRM=YES BYTE_RESET_PASSWORD_DEMO1=... BYTE_RESET_PASSWORD_DEMO2=... \
       BYTE_RESET_PASSWORD_DEMO3=... python -B scripts/reset_accounts.py
 """
 
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "apps" / "api"))
 
-ACCOUNTS = [
-    {"email": "abhiraj@bytevion.com", "password_env": "BYTE_RESET_PASSWORD_ABHIRAJ", "org": "Byte"},
-    {"email": "sriharshitha@bytevion.com", "password_env": "BYTE_RESET_PASSWORD_SRIHARSHITHA", "org": "Byte"},
+DEFAULT_ACCOUNTS = [
     {"email": "demo1@bytevion.com", "password_env": "BYTE_RESET_PASSWORD_DEMO1", "org": "Demo One"},
     {"email": "demo2@bytevion.com", "password_env": "BYTE_RESET_PASSWORD_DEMO2", "org": "Demo Two"},
     {"email": "demo3@bytevion.com", "password_env": "BYTE_RESET_PASSWORD_DEMO3", "org": "Demo Three"},
 ]
+
+
+def _load_accounts() -> list[dict[str, str]]:
+    path = os.getenv("BYTE_RESET_ACCOUNTS_FILE")
+    if not path:
+        return DEFAULT_ACCOUNTS
+    accounts = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(accounts, list) or not all(
+        isinstance(a, dict) and {"email", "password_env", "org"} <= a.keys() for a in accounts
+    ):
+        raise SystemExit("refusing: BYTE_RESET_ACCOUNTS_FILE must hold a list of {email, password_env, org}")
+    return accounts
+
+
+ACCOUNTS = _load_accounts()
 
 
 async def main() -> None:

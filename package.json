@@ -1,6 +1,7 @@
 {
   "name": "byte-inference-engine",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "dev": "npm --prefix apps/web run dev",
     "dev:web": "npm --prefix apps/web run dev",

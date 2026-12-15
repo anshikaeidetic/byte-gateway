@@ -1,5 +1,7 @@
 # Byte
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 Byte is a self-hosted AI spend control plane and exact-endpoint optimization gateway. Each Byte key is bound to a harness, model, person or service principal, team, and optional cost center. The gateway preserves the configured provider account, endpoint, model revision, native API surface, tools, generation parameters, modality, and requested capabilities.
 
 Savings are reported only from provider usage, skipped provider work, paired certification, or external billing reconciliation. Requests without a safe opportunity pass through unchanged and remain in the all-traffic SLO denominator.
@@ -113,3 +115,7 @@ go test -race ./...
 `npm run exact:matrix` validates the six-method registry, native surfaces, validators, all-traffic accounting, and all 53 harness configurations without live credentials. Live provider tests read credentials only from process environment.
 
 Security reporting and control details are in `SECURITY.md`. Report vulnerabilities privately to security@bytevion.com.
+
+## License
+
+MIT © 2026 [Bytevion](https://bytevion.com). See [LICENSE](LICENSE).
