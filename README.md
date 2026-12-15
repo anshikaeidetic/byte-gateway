@@ -1,79 +1,115 @@
 # Byte
 
+**Cut your AI API bill without changing your models, prompts or providers.**
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)
+![Go](https://img.shields.io/badge/go-gateway-00ADD8.svg)
+![Next.js](https://img.shields.io/badge/next.js-admin%20portal-black.svg)
 
-Byte is a self-hosted AI spend control plane and exact-endpoint optimization gateway. Each Byte key is bound to a harness, model, person or service principal, team, and optional cost center. The gateway preserves the configured provider account, endpoint, model revision, native API surface, tools, generation parameters, modality, and requested capabilities.
+Byte is a self-hosted gateway and control plane for AI spend. Point your apps at Byte instead of the provider, and it forwards each call to the same provider, endpoint and model you already use. Along the way it removes work that doesn't need to be paid for twice (repeated context, duplicate calls, re-sent tool schemas) and shows you who is spending what.
 
-Savings are reported only from provider usage, skipped provider work, paired certification, or external billing reconciliation. Requests without a safe opportunity pass through unchanged and remain in the all-traffic SLO denominator.
+If Byte can't prove a change is safe, the request goes through untouched.
 
-## Repository
+## Why Byte
 
-| Path | Responsibility |
+- **Same provider, same model.** A request never moves to a different provider, endpoint or model. Byte changes how the call is packaged, and any change that could affect the answer must pass paired checks first.
+- **Proven savings, not estimates.** Savings count only when they show up in provider usage, skipped provider work, paired checks or your billing records.
+- **One view of AI spend.** See cost by person, team, tool, model and cost centre, matched against invoices and provider billing.
+- **Private by default.** Prompts, responses and tool results are not stored unless an administrator turns that on.
+- **Self-hosted.** Runs in your own infrastructure with your own provider keys.
+
+## Who it's for
+
+Teams that run AI in production across several apps, agents or coding tools and want to lower the bill and know where it goes, without retraining people or rewriting prompts.
+
+## How it works
+
+```text
+ your apps, agents and coding tools
+                 │  (a Byte key per app, person or team)
+                 ▼
+ ┌───────────────────────────────────────┐
+ │  Byte gateway                         │
+ │  plan savings in ≤ 25 ms, or pass     │
+ │  the request through unchanged        │
+ └───────────────────────────────────────┘
+                 │  same provider, endpoint and model
+                 ▼
+ the provider APIs you already use (Gemini, Bedrock, Azure, Vertex, Cohere …)
+```
+
+Each Byte key is bound to a harness, a model, a person or service, a team and an optional cost centre. `model: auto` resolves to the model bound to the key, and a request for a different model is rejected before any provider call.
+
+The gateway supports chat completions, text completions, Responses, Messages, embeddings, Gemini generateContent and Interactions, Cohere, Vertex, Bedrock, Azure, batch, streaming, tools and multimodal requests. It ships setup files for 53 coding tools and agent harnesses.
+
+## How the savings work
+
+Byte combines six methods, each working on a different part of a request:
+
+| Method | What it saves |
 |---|---|
-| `apps/api` | FastAPI control plane, native gateway, savings policy, proof worker, and enterprise analytics. |
-| `apps/web` | Next.js admin portal. |
-| `engines/byte-gateway` | Go streaming sidecar for native provider traffic. |
-| `deploy/aws` | Container and infrastructure definitions. |
-| `scripts` | Build, security, migration, brand, and exact-endpoint matrix checks. |
+| `byte_cache_lattice` | Places provider prompt-cache breakpoints and TTLs where they lower net cost. |
+| `byte_causal_context` | Sends only what changed in long conversations and agent runs, while keeping constraints, failures, citations and current state. |
+| `byte_tool_graph` | Stops re-sending the same tool schemas, using the provider's own deferred loading where it is certified. |
+| `byte_asset_ledger` | Reuses embeddings and repeated files instead of paying for them again. |
+| `byte_exact_work` | Merges identical calls made at the same moment and safe retries, without replaying normal model answers. |
+| `byte_verbatim_rail` | Research method for vision models that protects identifiers, numbers, hashes and citations exactly. Off by default. |
 
-## Gateway
+Planning a request takes at most 25 ms, or 10% of the direct call's typical latency if that is lower. If planning runs out of time or isn't sure, the original request goes out as it was.
 
-The key-authenticated gateway supports chat completions, text completions, Responses, Messages, embeddings, Gemini generateContent and Interactions, Cohere, Vertex, Bedrock, Azure, batch, streaming, tools, and multimodal requests. A request stays on its key-scoped endpoint and model. Cross-dialect translation is used only when that provider does not expose the harness dialect.
+Algebraically exact methods turn on straight away. Methods that depend on a provider feature need a successful capability probe first. Methods that rely on the model's interpretation must pass two independent windows of at least 30 paired requests, with no request that worked directly failing through Byte, and no added latency. Any quality regression, accounting mismatch, latency failure or malformed output switches the method off again.
 
-`model: auto` resolves to the model bound to the key. A model mismatch is rejected before the provider call. Legacy unscoped keys work only when the workspace has one enabled model.
+### What to expect
 
-Same-endpoint retries preserve provider errors. `BYTE_NATIVE_UNAVAILABLE` is reserved for an empty or unreachable upstream response.
-
-## Savings Fabric
-
-Byte composes methods over disjoint request regions:
-
-| Method | Function |
-|---|---|
-| `byte_cache_lattice` | Selects exact prefix cache geometry, breakpoints, cache objects, and TTLs from expected net cost. |
-| `byte_causal_context` | Stores typed content states and sends reconstructable context deltas while retaining constraints, failures, citations, and current resource state. |
-| `byte_tool_graph` | Content-addresses stable tool schemas and applies certified native deferred loading or schema factoring. |
-| `byte_asset_ledger` | Deduplicates embeddings and deterministic assets while restoring exact order and reusing same-endpoint handles. |
-| `byte_exact_work` | Coalesces concurrent identical calls and reuses explicit idempotent retries without replaying ordinary stochastic responses. |
-| `byte_verbatim_rail` | Off-by-default research path for certified vision models with an exact rail for identifiers, literals, numbers, hashes, negations, citations, and checksums. |
-
-Every request starts as a `NativeRequestEnvelope` containing the untouched payload, normalized IR, endpoint contract hash, semantic proof hash, and capability signature. Planning is bounded by `min(25 ms, 10% of observed direct p50)`. Timeout or uncertainty returns the untouched request.
-
-Algebraically exact methods activate immediately. Provider-contract methods require a successful capability probe. Model-interpreted methods require two independent windows of at least 30 eligible pairs. A certification activates only with positive cost-reduction LCB, zero direct-pass-to-Byte-fail cases, no endpoint mismatch, and non-positive TTFT, p50, and p95 latency UCBs.
-
-The product SLO is calculated over rolling all-traffic spend:
+Savings are measured over all traffic, including requests Byte leaves alone:
 
 ```text
 reduction = sum(direct_cost - byte_cost) / sum(direct_cost)
 ```
 
-The target is a 95% lower confidence bound of at least 25%. No-op traffic remains in the denominator. Any verified quality regression, accounting inconsistency, latency failure, malformed native output, or endpoint mismatch demotes the affected certification immediately.
+Byte's design target is a reduction of at least 25% at a 95% lower confidence bound. That is a target, not a published benchmark: your result depends on how much repeated context, tooling and duplicate work your traffic has.
 
-## Enterprise Intelligence
+## Spend analytics
 
-The admin portal provides AI Spend, People, Tools, Requests, Optimization Lab, Connections, Budgets, and Reconciliation. It combines Byte request attribution with read-only provider, cloud billing, seat, FOCUS, CSV, and invoice sources. Imported rows retain source granularity and attribution confidence; shared spend stays unallocated when the source cannot support user attribution.
+The admin portal covers AI Spend, People, Tools, Requests, Optimization Lab, Connections, Budgets and Reconciliation. It combines Byte's own request records with read-only provider, cloud billing, seat, FOCUS, CSV and invoice sources. Reconciliation trusts invoice totals first, provider cost APIs second and price calculations third, and keeps the source amount and currency.
 
-Reconciliation uses invoice totals first, provider cost APIs second, and verified pricing calculations third. Source amount and currency are preserved. Connector secrets are encrypted, write-only, scope-checked, and redacted from logs.
+Access uses organization-scoped roles with SCIM and SSO: owners and admins see the workspace, managers see their teams, billing users see redacted financial views, members see their own usage and viewers see aggregates only.
 
-SCIM Users and Groups, SSO identity links, principals, teams, cost centers, subscriptions, seats, budgets, and alerts use organization-scoped RBAC. Owners and admins see the workspace; managers see assigned teams; billing users receive redacted financial views; members see their usage; viewers receive aggregates only.
+## Quickstart
 
-Raw prompt, response, tool-result, and stream recording is off by default. Byte stores hashes, usage, attribution, tool names, status, and timing unless an organization administrator explicitly enables raw retention. Disabling the setting purges retained run bundles and context payloads.
+You need Node.js 20+, Python 3.12+ and Go.
 
-## Development
-
-Prerequisites are Node.js 20 or newer, Python 3.12 or newer, and Go.
-
-```powershell
+```bash
+git clone https://github.com/anshikaeidetic/Bytevion2.0.git byte
+cd byte
+cp .env.example .env
 npm --prefix apps/web install
 python -m venv .venv
+```
+
+Activate the virtual environment, install the API and build the Go gateway.
+
+**Windows (PowerShell)**
+
+```powershell
 .\.venv\Scripts\Activate.ps1
 pip install -r apps/api/requirements.txt
 npm run build:gateway
 ```
 
-Run the API and portal in separate terminals:
+**macOS and Linux**
 
-```powershell
+```bash
+source .venv/bin/activate
+pip install -r apps/api/requirements.txt
+(cd engines/byte-gateway && go build -o byte-gateway .)
+export BYTE_GATEWAY_BIN=engines/byte-gateway/byte-gateway
+```
+
+Then start the API and the portal in two terminals:
+
+```bash
 npm run dev:api
 npm run dev:web
 ```
@@ -84,11 +120,11 @@ npm run dev:web
 | Admin portal | `http://127.0.0.1:3000` |
 | Streaming sidecar | `http://127.0.0.1:8090` |
 
-The Integrations page contains searchable setup and downloadable configuration for all 53 registered harnesses.
+Local development uses SQLite by default. Open the Integrations page in the portal to get setup files for your tools.
 
 ## Configuration
 
-`.env.example` contains the environment contract. Shared deployments should set at least:
+`.env.example` lists every setting. A shared deployment needs at least:
 
 ```dotenv
 BYTE_ENV=production
@@ -99,22 +135,40 @@ BYTE_WEB_ORIGIN=https://admin.example.com
 NEXT_PUBLIC_BYTE_API_URL=https://admin.example.com
 ```
 
-Provider certification credentials are read from worker environment variables and are never stored or printed. Customer-funded private endpoint jobs use encrypted organization credentials only after explicit opt-in. Shared deployments use PostgreSQL and run `alembic upgrade head`.
+Shared deployments use PostgreSQL and run `alembic upgrade head`. Provider credentials are read from environment variables and are never stored or printed. Connector secrets are encrypted, write-only and redacted from logs. Container and AWS definitions are in `deploy/aws`.
 
-## Verification
+## Repository layout
 
-```powershell
+| Path | What's there |
+|---|---|
+| `apps/api` | FastAPI control plane, gateway, savings policy, proof worker and analytics |
+| `apps/web` | Next.js admin portal |
+| `engines/byte-gateway` | Go streaming sidecar for native provider traffic |
+| `deploy/aws` | Dockerfiles, CloudFormation and build spec |
+| `scripts` | Build, security, migration and endpoint matrix checks |
+
+## Tests and checks
+
+```bash
 npm run check
 npm run test:api
 npm run coverage:gate
 npm run build:web
-npm run brand:scan
-go test -race ./...
+(cd engines/byte-gateway && go test -race ./...)
 ```
 
-`npm run exact:matrix` validates the six-method registry, native surfaces, validators, all-traffic accounting, and all 53 harness configurations without live credentials. Live provider tests read credentials only from process environment.
+`npm run exact:matrix` checks the six savings methods, the native surfaces, the accounting and all 53 harness configurations without live credentials.
 
-Security reporting and control details are in `SECURITY.md`. Report vulnerabilities privately to security@bytevion.com.
+## Status and limits
+
+- Byte is under active development, and APIs and settings may change between versions.
+- The local deploy and stop helpers (`npm run deploy:dev`, `npm run stop:dev`) are PowerShell scripts. On macOS and Linux, use the manual steps above.
+- `byte_verbatim_rail` is a research feature and is off by default.
+- The 25% figure above is a design target, not a measured result.
+
+## Contributing and security
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Please report vulnerabilities privately as described in [SECURITY.md](SECURITY.md), or email security@bytevion.com.
 
 ## License
 
