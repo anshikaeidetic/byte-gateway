@@ -1,0 +1,27 @@
+name: Report a bug
+description: Share a reproducible problem with Byte.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use synthetic data. Remove keys, prompts and personal information.
+        For vulnerabilities, use the private channel in SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: Byte version or commit and operating system
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: Include a minimal example and which part of Byte you used.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What did you expect and what happened instead?
+    validations:
+      required: true

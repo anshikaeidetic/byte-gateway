@@ -1,0 +1,22 @@
+name: Suggest an optimization
+description: Show a repeated task that Byte could handle more efficiently.
+body:
+  - type: textarea
+    id: workload
+    attributes:
+      label: What work repeats?
+      description: Use a small, synthetic example. Leave out credentials and private data.
+    validations:
+      required: true
+  - type: textarea
+    id: invariant
+    attributes:
+      label: What must stay the same?
+      description: Describe the behavior a test should protect.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: How would you measure the improvement?
+      description: Distinguish payload size, token usage, latency and billed cost.

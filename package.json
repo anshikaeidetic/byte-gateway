@@ -1,8 +1,12 @@
 {
-  "name": "byte-inference-engine",
+  "name": "byte-gateway",
+  "description": "Self-hosted AI gateway for reducing repeated LLM work and tracking API costs.",
+  "repository": "github:anshikaeidetic/byte-gateway",
   "private": true,
   "license": "MIT",
   "scripts": {
+    "demo": "python examples/repeated_read.py",
+    "validate:native-outcomes": "python -B -m pytest --no-cov apps/api/tests/test_native_request_failure_surfacing.py apps/api/tests/test_cov_native_adapters.py",
     "dev": "npm --prefix apps/web run dev",
     "dev:web": "npm --prefix apps/web run dev",
     "dev:api": "python -m uvicorn main:app --app-dir apps/api --host 127.0.0.1 --port 8010",

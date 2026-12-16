@@ -32,13 +32,13 @@ function runtimeConfigScript(): string {
 export const metadata: Metadata = {
   metadataBase: new URL(PUBLIC_ORIGIN),
   title: {
-    default: ">b_",
-    template: "%s | >b_",
+    default: "Byte | AI Gateway",
+    template: "%s | Byte",
   },
-  description: "Byte runtime portal for verified work reuse, request evidence, streaming workspaces, and operational controls.",
+  description: "Track AI API costs by team and model, inspect requests and verify which work Byte reused.",
   openGraph: {
-    title: ">b_",
-    description: "Byte runtime portal for verified work reuse, request evidence, and operational control.",
+    title: "Byte | AI Gateway",
+    description: "See where your AI budget goes and which repeated requests Byte can save.",
     type: "website",
   },
 };

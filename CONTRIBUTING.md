@@ -2,9 +2,14 @@
 
 The API is in `apps/api`, the admin portal is in `apps/web`, and the streaming sidecar is in `engines/byte-gateway`.
 
-## Commits
+## Your first change
 
-Repository commits are authored as `Byte <bytevion@gmail.com>`. Subjects are short, factual, and scoped to one coherent change. Source, generated artifacts, commit messages, and release notes contain no assistant attribution.
+1. Fork the repository, clone your fork and create a branch for one change.
+2. Run `python examples/repeated_read.py` with Python 3.12. This checks the encoder without installing the stack or using a provider key.
+3. For runtime changes, follow the [local setup](README.md#run-the-gateway) and include a test that reproduces the problem.
+4. Commit under your own identity and open a pull request against `main`. Describe the behavior before and after, the checks you ran and any limits on your results.
+
+For a documentation change, check the edited links and run any commands you changed. For a performance claim, give the inputs, baseline, measurement units and reproduction steps. Label synthetic results clearly.
 
 Do not commit credentials, local databases, benchmark output, coverage working files, or generated dependency directories.
 
@@ -24,7 +29,7 @@ Do not commit credentials, local databases, benchmark output, coverage working f
 | `npm run brand:scan` | Byte branding and secret-surface scan. |
 | `npm run build:web` | Production portal build. |
 
-Run `npm run check:full`, `npm run build:web`, and `go test ./...` before delivery.
+For code changes run `npm run check:full`, `npm run build:web`, and `npm run brand:scan` from the repository root. Run `go test ./...` from `engines/byte-gateway`.
 
 ## Runtime changes
 
