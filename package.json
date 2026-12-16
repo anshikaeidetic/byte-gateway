@@ -1,7 +1,7 @@
 {
   "name": "byte-gateway",
   "description": "Self-hosted AI gateway for reducing repeated LLM work and tracking API costs.",
-  "repository": "github:anshikaeidetic/byte-gateway",
+  "repository": "github:bytevion-com/byte-gateway",
   "private": true,
   "license": "MIT",
   "scripts": {

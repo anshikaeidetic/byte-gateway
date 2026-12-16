@@ -23,7 +23,7 @@ This measures one synthetic tool result. The rest of the conversation still trav
 With Python 3.12, run these commands in a terminal. After cloning, the demo runs offline using only the standard library. It needs no account or API key.
 
 ```sh
-git clone https://github.com/anshikaeidetic/byte-gateway.git
+git clone https://github.com/bytevion-com/byte-gateway.git
 cd byte-gateway
 python examples/repeated_read.py
 ```
@@ -96,7 +96,7 @@ Read [the environment settings](.env.example) before deploying. Shared deploymen
 
 ## Contribute
 
-Found a case where a small edit produces a large patch? [Open an issue](https://github.com/anshikaeidetic/byte-gateway/issues/new/choose) with a synthetic example, expected behavior and actual result. Contributions to [the API](apps/api), [the console](apps/web) and [the sidecar](engines/byte-gateway) are welcome. Start with [the contributor guide](CONTRIBUTING.md).
+Found a case where a small edit produces a large patch? [Open an issue](https://github.com/bytevion-com/byte-gateway/issues/new/choose) with a synthetic example, expected behavior and actual result. Contributions to [the API](apps/api), [the console](apps/web) and [the sidecar](engines/byte-gateway) are welcome. Start with [the contributor guide](CONTRIBUTING.md).
 
 ## License
 
